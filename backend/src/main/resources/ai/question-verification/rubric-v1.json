@@ -1,0 +1,18 @@
+{
+  "version": "question-grounding-v1",
+  "minimumRelevance": 4,
+  "scale": {
+    "1": "unrelated",
+    "2": "weak",
+    "3": "partial",
+    "4": "strong",
+    "5": "fully grounded"
+  },
+  "requirements": [
+    "valid premise",
+    "type-appropriate premise and answer evidence",
+    "no contradiction",
+    "no unsupported assertion",
+    "unique independent answer matching server key"
+  ]
+}

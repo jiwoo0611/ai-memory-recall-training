@@ -11,6 +11,8 @@ import java.util.*;
 
 @Service
 public class RecallService {
+    @org.springframework.beans.factory.annotation.Autowired
+    private org.springframework.beans.factory.ObjectProvider<VerificationTrainingGuard> verificationGuard;
     private final TrainingSessionRepository sessions;
     private final QuestionRepository questions;
     private final AnswerRepository answers;
@@ -72,6 +74,8 @@ public class RecallService {
         if (previous.isPresent()) return previous.get().getId();
         var originals = questions.findAllByTrainingSession_IdAndTrainingSession_Photo_User_IdOrderByQuestionOrderAsc(sourceId, userId);
         if (originals.isEmpty()) throw invalid("재훈련할 질문이 없습니다.");
+        var guard = verificationGuard == null ? null : verificationGuard.getIfAvailable();
+        Long verificationRoot = guard == null ? null : guard.requireRetrain(userId, sourceId, originals);
         var next = new TrainingSession(source.getPhoto());
         next.markInProgress();
         sessions.saveAndFlush(next);
@@ -79,6 +83,7 @@ public class RecallService {
         for (var q : originals) questions.save(new Question(next, q.getQuestionOrder(), q.getContent(), q.getType(),
                 q.getEvidenceSnapshot(), q.isVerifiable(), q.getReferenceInformation(), q.getGenerationVersion(),
                 q.getFormat(), q.getOptionsJson(), q.getAnswerKey()));
+        if (verificationRoot != null) guard.link(verificationRoot, next.getId());
         return next.getId();
     }
 

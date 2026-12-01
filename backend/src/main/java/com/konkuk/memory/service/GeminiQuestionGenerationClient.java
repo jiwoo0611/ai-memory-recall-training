@@ -396,7 +396,13 @@ public class GeminiQuestionGenerationClient {
             DifficultyQuota difficultyQuota,
             Set<String> albumFacts
     ) throws JsonProcessingException {
-        validateQuestionRange(minQuestions, maxQuestions, candidateQuestions);
+        return normalizeBatch(output, allowedPhotoIds, minQuestions, maxQuestions, candidateQuestions, difficultyQuota, albumFacts, null);
+    }
+
+    private List<GeneratedQuestion> normalizeBatch(String output, Set<Long> allowedPhotoIds, int minQuestions,
+            int maxQuestions, int candidateQuestions, DifficultyQuota difficultyQuota, Set<String> albumFacts,
+            List<GeneratedQuestion> captured) throws JsonProcessingException {
+        if (captured == null) validateQuestionRange(minQuestions, maxQuestions, candidateQuestions);
         validateDifficultyQuota(difficultyQuota, minQuestions, maxQuestions);
         JsonNode questions = objectMapper.readTree(output).path("questions");
         if (!questions.isArray()
@@ -417,20 +423,26 @@ public class GeminiQuestionGenerationClient {
             }
 
             Question.Type type;
+            boolean invalidType = false;
             try {
                 type = Question.Type.valueOf(item.path("type").asText(""));
             } catch (IllegalArgumentException ex) {
-                continue;
+                if (captured == null) continue;
+                type = Question.Type.PHOTO_CLUE;
+                invalidType = true;
             }
-            if (type == Question.Type.EXPERIENCE) {
+            if (type == Question.Type.EXPERIENCE && captured == null) {
                 continue;
             }
 
             Question.Difficulty difficulty;
+            boolean invalidDifficulty = false;
             try {
                 difficulty = Question.Difficulty.valueOf(item.path("difficulty").asText(""));
             } catch (IllegalArgumentException ex) {
-                continue;
+                if (captured == null) continue;
+                difficulty = Question.Difficulty.EASY;
+                invalidDifficulty = true;
             }
 
             List<String> options = new ArrayList<>();
@@ -478,6 +490,11 @@ public class GeminiQuestionGenerationClient {
             }
 
             String reference = cleanText(item.path("referenceInformation").asText(""), 1_000);
+            if (captured != null && !content.isBlank() && options.size() == 4 && correctOptionIndex >= 0 && correctOptionIndex < 4) {
+                captured.add(new GeneratedQuestion(content, type, difficulty, List.copyOf(options), correctOptionIndex,
+                        List.copyOf(evidencePhotoIds), List.copyOf(displayPhotoIds), true, reference, 0));
+            }
+            if (invalidType || invalidDifficulty || type == Question.Type.EXPERIENCE) continue;
             String normalizedAnswer = correctOptionIndex >= 0 && correctOptionIndex < options.size()
                     ? normalizeForComparison(options.get(correctOptionIndex))
                     : "";
@@ -533,13 +550,13 @@ public class GeminiQuestionGenerationClient {
             result.add(candidate);
         }
 
-        List<GeneratedQuestion> selected = selectHighQualityQuestions(
+        List<GeneratedQuestion> selected = captured != null ? result : selectHighQualityQuestions(
                 result,
                 maxQuestions,
                 allowedPhotoIds.size(),
                 difficultyQuota
         );
-        if (selected.size() < minQuestions) {
+        if (captured == null && selected.size() < minQuestions) {
             throw invalidResponse();
         }
         return selected.stream()
@@ -549,6 +566,44 @@ public class GeminiQuestionGenerationClient {
 
     public String generationVersion() {
         return model + ":album-recall-mcq-v10";
+    }
+
+    public record CandidateItem(GeneratedQuestion question, String localReason) {}
+    /** One generation HTTP attempt. No nested transport retries or final candidate selection. */
+    public List<CandidateItem> generateCandidateBatch(String evidenceJson, Set<Long> allowedIds, DifficultyQuota missing) {
+        if (apiKey.isBlank()) throw new ApiException(HttpStatus.SERVICE_UNAVAILABLE, "AI_QUESTION_NOT_CONFIGURED", "Gemini 설정이 필요합니다.");
+        int count = Math.min(13, missing.total() + 3);
+        if (missing.total() < 1 || missing.total() > 10) throw new IllegalArgumentException("Invalid shortage");
+        var schema = objectMapper.valueToTree(RESPONSE_SCHEMA);
+        ((com.fasterxml.jackson.databind.node.ObjectNode) schema.path("properties").path("questions")).put("minItems", 1);
+        var request = Map.of("contents", List.of(Map.of("parts", List.of(Map.of("text", PROMPT
+                + "\n후보 " + count + "개를 생성하세요." + difficultyInstruction(missing) + "\n" + evidenceJson)))),
+                "generationConfig", Map.of("responseMimeType", "application/json", "responseJsonSchema", schema, "temperature", 0.35));
+        try {
+            JsonNode response = restClient.post().uri("/v1beta/models/{model}:generateContent", model)
+                    .header("x-goog-api-key", apiKey).contentType(MediaType.APPLICATION_JSON).body(request).retrieve().body(JsonNode.class);
+            return parseCandidateBatch(extractOutput(response), allowedIds, evidenceJson, count);
+        } catch (Exception ex) {
+            throw new ApiException(HttpStatus.SERVICE_UNAVAILABLE, "CANDIDATE_GENERATION_UNAVAILABLE", "후보 생성에 실패했습니다. 잠시 후 재시도하세요.");
+        }
+    }
+
+    List<CandidateItem> parseCandidateBatch(String output, Set<Long> allowedIds, String evidenceJson, int count) throws JsonProcessingException {
+        var captured = new ArrayList<GeneratedQuestion>();
+        var accepted = normalizeBatch(output, allowedIds, 1, count, count, null, extractAlbumFacts(evidenceJson), captured);
+        var remaining = new ArrayList<>(accepted);
+        var items = new ArrayList<CandidateItem>();
+        for (var raw : captured) {
+            var match = remaining.stream().filter(q -> q.content().equals(raw.content())).findFirst();
+            if (match.isPresent()) { items.add(new CandidateItem(match.get(), null)); remaining.remove(match.get()); }
+            else items.add(new CandidateItem(raw.withQualityScore(qualityScore(raw)), "LOCAL_POLICY_REJECTED"));
+        }
+        return List.copyOf(items);
+    }
+
+    static boolean duplicate(GeneratedQuestion a, GeneratedQuestion b) {
+        return normalizeForComparison(a.options().get(a.correctOptionIndex())).equals(normalizeForComparison(b.options().get(b.correctOptionIndex())))
+                || semanticallyDuplicates(a, b) || normalizeForComparison(a.content()).equals(normalizeForComparison(b.content()));
     }
 
     private static void validateQuestionRange(

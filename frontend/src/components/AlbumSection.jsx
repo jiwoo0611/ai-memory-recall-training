@@ -5,6 +5,7 @@ import { UPLOAD_HINT } from "../api/uploadLimits";
 import { Empty } from "./UI";
 import PhotoImage from "./PhotoImage";
 import DelayedRecallSection from "./DelayedRecallSection";
+import QuestionVerificationPanel from "./QuestionVerificationPanel";
 
 const PHOTO_ANALYSIS_VERSION = "photo-recall-v2";
 
@@ -61,6 +62,8 @@ export default function AlbumSection({ albumId }) {
   const [deletingSelected, setDeletingSelected] = useState(false);
 
   const fileInputRef = useRef(null);
+  const verificationRef = useRef(null);
+  const [verificationBusy, setVerificationBusy] = useState(false);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -392,6 +395,12 @@ const handleUpdateAlbumTitle = async (event, album) => {
         `사진 AI 분석 완료 (${updatedPhotos.length}/${updatedPhotos.length}) · 질문에 적합한 장면 선별 중…`,
       );
 
+      const capabilities = await api.verificationCapabilities(selectedAlbum.id);
+      if (capabilities.enabled) {
+        await verificationRef.current.start();
+        setQuestionGenerationNotice("독립 AI 검증 작업을 시작했습니다.");
+        return;
+      }
       const generatedSession =
         await api.generateAlbumQuestions(
           selectedAlbum.id,
@@ -557,6 +566,7 @@ const handleUpdateAlbumTitle = async (event, album) => {
                 onClick={handleGenerateQuestions}
                 disabled={
                   generatingQuestions ||
+                  verificationBusy ||
                   deletingSelected
                 }
               >
@@ -819,6 +829,7 @@ const handleUpdateAlbumTitle = async (event, album) => {
           </div>
         )}
 
+        <QuestionVerificationPanel key={`verification-${selectedAlbum.id}`} ref={verificationRef} albumId={selectedAlbum.id} photos={albumPhotos} onBusyChange={setVerificationBusy} />
         <DelayedRecallSection key={selectedAlbum.id} albumId={selectedAlbum.id} />
 
         <section className="album-question-panel">

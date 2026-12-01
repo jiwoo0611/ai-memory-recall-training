@@ -25,6 +25,7 @@ public class PhotoUploadService {
     private final ImageValidationService imageValidationService;
     private final PhotoMetadataService photoMetadataService;
     private final FileStorageService fileStorageService;
+    private final VerificationPhotoMetadataRecorder verificationMetadataRecorder;
 
     public PhotoUploadService(
             AlbumRepository albumRepository,
@@ -33,11 +34,19 @@ public class PhotoUploadService {
             PhotoMetadataService photoMetadataService,
             FileStorageService fileStorageService
     ) {
+        this(albumRepository, photoRepository, imageValidationService, photoMetadataService, fileStorageService, null);
+    }
+
+    @org.springframework.beans.factory.annotation.Autowired
+    public PhotoUploadService(AlbumRepository albumRepository, PhotoRepository photoRepository,
+            ImageValidationService imageValidationService, PhotoMetadataService photoMetadataService,
+            FileStorageService fileStorageService, VerificationPhotoMetadataRecorder verificationMetadataRecorder) {
         this.albumRepository = albumRepository;
         this.photoRepository = photoRepository;
         this.imageValidationService = imageValidationService;
         this.photoMetadataService = photoMetadataService;
         this.fileStorageService = fileStorageService;
+        this.verificationMetadataRecorder = verificationMetadataRecorder;
     }
 
     @Transactional
@@ -65,6 +74,7 @@ public class PhotoUploadService {
 
         List<String> storedFiles = new ArrayList<>();
         List<Photo> photos = new ArrayList<>();
+        List<PhotoMetadata> metadataSnapshots = new ArrayList<>();
 
         try {
 
@@ -109,11 +119,15 @@ public class PhotoUploadService {
                 );
 
                 photos.add(photo);
+                metadataSnapshots.add(metadata);
             }
 
             // 9. 사진 DB 저장
             List<Photo> savedPhotos =
                     photoRepository.saveAll(photos);
+            if (verificationMetadataRecorder != null) {
+                for (int i = 0; i < savedPhotos.size(); i++) verificationMetadataRecorder.capture(savedPhotos.get(i), metadataSnapshots.get(i));
+            }
 
             return savedPhotos.stream()
                     .map(Photo::getId)

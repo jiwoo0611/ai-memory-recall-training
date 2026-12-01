@@ -107,6 +107,34 @@ public class FileStorageService {
         }
     }
 
+    /** Verification-only bounded read; existing load callers keep their current behavior. */
+    public byte[] loadBounded(String storageKey, int maxBytes) throws IOException {
+        if (maxBytes < 1 || maxBytes > 30 * 1024 * 1024) throw new IllegalArgumentException("Invalid read limit");
+        try {
+            if (local) {
+                var path = localPath(storageKey).toRealPath();
+                if (!path.startsWith(root.toRealPath())) throw new IOException("Invalid stored photo path");
+                if (java.nio.file.Files.size(path) > maxBytes) throw new StoredFileTooLargeException();
+                try (var in = java.nio.file.Files.newInputStream(path)) { return bounded(in, maxBytes); }
+            }
+            var request = GetObjectRequest.builder().bucket(bucketName).key(storageKey).build();
+            try (var in = r2Client.getObject(request)) {
+                if (in.response().contentLength() != null && in.response().contentLength() > maxBytes) { in.abort(); throw new StoredFileTooLargeException(); }
+                try { return bounded(in, maxBytes); }
+                catch (StoredFileTooLargeException e) { in.abort(); throw e; }
+            }
+        } catch (StoredFileTooLargeException e) { throw e; }
+        catch (Exception e) { throw new IOException("Verification photo read failed"); }
+    }
+    private byte[] bounded(InputStream in, int max) throws IOException {
+        byte[] bytes = in.readNBytes(max + 1);
+        if (bytes.length > max) throw new StoredFileTooLargeException();
+        return bytes;
+    }
+    public static class StoredFileTooLargeException extends IOException {
+        public StoredFileTooLargeException() { super("Verification photo exceeds byte limit"); }
+    }
+
     public void delete(String storageKey) {
 
         try {

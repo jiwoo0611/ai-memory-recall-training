@@ -97,6 +97,7 @@ export class ApiError extends Error {
   constructor(status, body) {
     super(body?.message || "요청을 처리하지 못했습니다.");
     this.status = status;
+    this.code = body?.code;
     this.fields = body?.fieldErrors || {};
   }
 }
@@ -409,6 +410,16 @@ export const api = {
       `/api/albums/${encodeURIComponent(albumId)}/questions/generate`,
       { method: "POST" },
     ),
+  verificationCapabilities: (albumId, signal) => request(`/api/albums/${encodeURIComponent(albumId)}/question-verification-capabilities`, { signal }),
+  verificationConsent: (albumId, signal) => request(`/api/albums/${encodeURIComponent(albumId)}/verification-consent`, { signal }),
+  grantVerificationConsent: (albumId, body) => request(`/api/albums/${encodeURIComponent(albumId)}/verification-consent`, { method: "POST", body }),
+  revokeVerificationConsent: (albumId, id) => request(`/api/albums/${encodeURIComponent(albumId)}/verification-consent/${encodeURIComponent(id)}`, { method: "DELETE" }),
+  verificationConfirmation: (albumId, photoId, signal) => request(`/api/albums/${encodeURIComponent(albumId)}/photos/${encodeURIComponent(photoId)}/verification-confirmation`, { signal }),
+  saveVerificationConfirmation: (albumId, photoId, body) => request(`/api/albums/${encodeURIComponent(albumId)}/photos/${encodeURIComponent(photoId)}/verification-confirmation`, { method: "PUT", body }),
+  withdrawVerificationConfirmation: (albumId, photoId, revision) => request(`/api/albums/${encodeURIComponent(albumId)}/photos/${encodeURIComponent(photoId)}/verification-confirmation?expectedRevision=${revision}`, { method: "DELETE" }),
+  startVerifiedQuestions: (albumId, requestId) => request(`/api/albums/${encodeURIComponent(albumId)}/question-generation-jobs`, { method: "POST", body: { requestId } }),
+  verifiedQuestionProgress: (albumId, job, signal) => request(`/api/albums/${encodeURIComponent(albumId)}/question-generation-jobs/${encodeURIComponent(job)}`, { signal }),
+  questionVerifications: (sessionId, signal) => request(`/api/users/me/training-sessions/${encodeURIComponent(sessionId)}/question-verifications`, { signal }),
   resetAlbumQuestions: (albumId) =>
     request(
       `/api/albums/${encodeURIComponent(albumId)}/questions`,

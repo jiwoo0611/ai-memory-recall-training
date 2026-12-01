@@ -1,6 +1,5 @@
 package com.konkuk.memory.service;
 
-import com.drew.imaging.ImageMetadataReader;
 import com.drew.lang.GeoLocation;
 import com.drew.metadata.Metadata;
 import com.drew.metadata.exif.ExifIFD0Directory;
@@ -35,17 +34,19 @@ public class PhotoMetadataService {
 
         try (InputStream inputStream = file.getInputStream()) {
 
-            Metadata metadata =
-                    ImageMetadataReader.readMetadata(inputStream);
+            byte[] original = inputStream.readNBytes(30 * 1024 * 1024 + 1);
+            if (original.length > 30 * 1024 * 1024) return new PhotoMetadata(null, null, null);
+            Metadata metadata = VerificationExifReader.read(original);
 
             LocalDateTime takenAt = extractTakenAt(metadata);
-            String location = extractLocation(metadata);
+            Location location = extractLocation(metadata);
             Integer orientation = extractOrientation(metadata);
 
             return new PhotoMetadata(
                     takenAt,
-                    location,
-                    orientation
+                    location.value(),
+                    orientation,
+                    new PhotoMetadata.VerificationProvenance(VerificationHash.sha256(original), location.source(), location.precision(), VerificationExifReader.originalLocalDateTime(metadata))
             );
 
         } catch (Exception e) {
@@ -83,7 +84,9 @@ public class PhotoMetadataService {
         );
     }
 
-    private String extractLocation(Metadata metadata) {
+    private record Location(String value, String source, String precision) {}
+
+    private Location extractLocation(Metadata metadata) {
 
         GpsDirectory gpsDirectory =
                 metadata.getFirstDirectoryOfType(
@@ -91,14 +94,14 @@ public class PhotoMetadataService {
                 );
 
         if (gpsDirectory == null) {
-            return null;
+            return new Location(null, "NONE", "NONE");
         }
 
         GeoLocation geoLocation =
                 gpsDirectory.getGeoLocation();
 
         if (geoLocation == null || geoLocation.isZero()) {
-            return null;
+            return new Location(null, "NONE", "NONE");
         }
 
         double latitude = geoLocation.getLatitude();
@@ -106,7 +109,7 @@ public class PhotoMetadataService {
 
         // Kakao API 키가 없으면 좌표라도 보존
         if (kakaoRestApiKey == null || kakaoRestApiKey.isBlank()) {
-            return latitude + "," + longitude;
+            return new Location(latitude + "," + longitude, "EXIF_GPS", "GPS_ACCURACY_UNKNOWN");
         }
 
         String kakaoLocation =
@@ -114,10 +117,10 @@ public class PhotoMetadataService {
 
         // Kakao API 호출이 실패해도 좌표는 보존
         if (kakaoLocation == null) {
-            return latitude + "," + longitude;
+            return new Location(latitude + "," + longitude, "EXIF_GPS", "GPS_ACCURACY_UNKNOWN");
         }
 
-        return kakaoLocation;
+        return new Location(kakaoLocation, "KAKAO_REGION", "REGION_1DEPTH");
     }
 
     private Integer extractOrientation(Metadata metadata) {

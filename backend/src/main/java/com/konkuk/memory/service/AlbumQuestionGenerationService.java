@@ -9,6 +9,8 @@ import java.util.List;
 
 @Service
 public class AlbumQuestionGenerationService {
+    @org.springframework.beans.factory.annotation.Autowired
+    private org.springframework.beans.factory.ObjectProvider<com.konkuk.memory.config.QuestionVerificationProperties> verificationProperties;
 
     private final AlbumPhotoAnalysisService albumPhotoAnalysisService;
     private final AlbumQuestionReadinessService readinessService;
@@ -40,6 +42,8 @@ public class AlbumQuestionGenerationService {
     }
 
     public TrainingSessionDetailResponse generate(Long userId, Long albumId) {
+        var verification = verificationProperties == null ? null : verificationProperties.getIfAvailable();
+        if (verification != null && verification.enabled()) throw VerifiedTrainingPublicationService.blocked("VERIFIED_GENERATION_REQUIRED");
         albumPhotoAnalysisService.ensureComplete(userId, albumId);
         AlbumQuestionReadinessService.Readiness readiness =
                 readinessService.requireReady(userId, albumId);

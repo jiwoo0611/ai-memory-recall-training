@@ -9,7 +9,9 @@ test('create an album first, upload into it and keep same-region trips separate'
   const uploads=[],filters=[],unexpected=[];
   await page.route('**/api/**',async route=>{
     const req=route.request(),url=new URL(req.url()),path=url.pathname;
+    if(!path.startsWith('/api/'))return route.continue();
     if(path==='/api/users/me')return route.fulfill({json:{id:1,name:'테스트'}});
+    if(path.endsWith('/question-verification-capabilities'))return route.fulfill({json:{enabled:false}});
     if(path==='/api/albums' && req.method()==='POST'){
       const next={id:2,title:req.postDataJSON().title,photoCount:0,createdAt:'2026-11-24'};albums.push(next);return route.fulfill({json:next});
     }
@@ -44,5 +46,5 @@ test('create an album first, upload into it and keep same-region trips separate'
   await page.getByRole('link',{name:'부산 봄 여행 앨범 열기'}).click();
   await expect(page.getByRole('link',{name:'spring.png 상세 보기'})).toBeVisible();
   await expect(page.getByRole('link',{name:'autumn.png 상세 보기'})).toHaveCount(0);
-  expect(uploads).toEqual([2]);expect(filters).toContain('1');expect(filters).toContain('2');expect(unexpected).toEqual([]);
+  expect(uploads).toEqual([2]);await expect.poll(()=>filters).toContain('1');expect(filters).toContain('2');expect(unexpected).toEqual([]);
 });

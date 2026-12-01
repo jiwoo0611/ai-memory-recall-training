@@ -8,6 +8,7 @@ async function fixture(page, change = {}) {
   await page.addInitScript(({token})=>sessionStorage.setItem('memory-recall-session',JSON.stringify({accessToken:token,expiresAt:Date.now()+3600000})),{token});
   await page.route('**/api/**',async route=>{
     const request=route.request(), path=new URL(request.url()).pathname;
+    if(!path.startsWith('/api/'))return route.continue();
     expect(request.headers().authorization).toBe(`Bearer ${token}`);
     if(path==='/api/users/me')return route.fulfill({json:{id:1,name:'테스트',email:'fixture@example.com'}});
     if(path==='/api/users/me/photos'||path==='/api/users/me/training-sessions')return route.fulfill({json:{content:[],totalElements:0,totalPages:0}});
@@ -77,6 +78,8 @@ async function enrollmentFixture(page, failFirstSave = false) {
   const submissions=[],unexpected=[];
   await page.route('**/api/**',async route=>{
     const req=route.request(),path=new URL(req.url()).pathname;
+    if(!path.startsWith('/api/'))return route.continue();
+    if(path==='/api/users/me/training-sessions')return route.fulfill({json:{content:[],totalPages:0}});
     if(path==='/api/users/me')return route.fulfill({json:{id:1,name:'테스트'}});
     if(path==='/api/users/me/training-sessions/12')return route.fulfill({json:session});
     if(path==='/api/users/me/photos/21/training-sessions')return route.fulfill({json:{content:[],totalPages:0}});

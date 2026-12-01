@@ -3,6 +3,7 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 import { api } from "../api/client";
 import PhotoImage from "../components/PhotoImage";
 import { RecallEnrollment } from "../components/DelayedRecallSection";
+import QuestionVerificationResults from "../components/QuestionVerificationResults";
 import { date, Badge, ErrorBox, Pager } from "../components/UI";
 
 const feedbackLabels = { PENDING: "생성 대기", PROCESSING: "생성 중", COMPLETED: "생성 완료", FAILED: "생성 실패" };
@@ -97,7 +98,10 @@ export default function QuizPage({ albumId, sessionId }) {
     try {
       const next = await api.retrain(sessionId, retryKey.current);
       location.hash = `/training/${next.sessionId}`;
-    } catch (error) { setSubmissionError(error.message); }
+    } catch (error) {
+      if (error.code === "VERIFIED_RETRAIN_REQUIRED") setSubmissionError("새 독립 검증이 필요합니다. 사진 보관함에서 동의·확인 정보를 확인하고 새 퀴즈를 생성해주세요.");
+      else setSubmissionError(error.message);
+    }
     finally { actionLock.current = false; setSubmitting(false); }
   }
 
@@ -176,6 +180,7 @@ export default function QuizPage({ albumId, sessionId }) {
       <section className="card quiz-page quiz-result-page">
         <p className="eyebrow">ALBUM RECALL RESULT</p>
         <h1>회상 퀴즈 결과</h1>
+        <QuestionVerificationResults sessionId={sessionId} />
         <p>{trainingName(session)} · <Badge value={session.status} /></p>
         <p className="muted">시작 {date(session.startedAt)} · 완료 {date(session.completedAt)}</p>
         <div className="quiz-result-hero">
@@ -246,6 +251,7 @@ export default function QuizPage({ albumId, sessionId }) {
           {session.result?.feedbackStatus === "PROCESSING" && <button disabled={submitting} onClick={() => setRevision(v => v + 1)}>결과 새로고침</button>}
         </section>
         <ErrorBox error={submissionError} />
+        {submissionError.startsWith("새 독립 검증이 필요합니다.") && <a href={`#/albums/${encodeURIComponent(session.photo.albumId)}`}>사진 보관함에서 새 검증 시작</a>}
 
         <RecallEnrollment albumId={session.photo.albumId} photos={photos} sessionId={sessionId} completed canEnroll={false} />
         <div className="quiz-complete-actions">

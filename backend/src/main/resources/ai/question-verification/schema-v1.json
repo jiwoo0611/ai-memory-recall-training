@@ -1,0 +1,155 @@
+{
+  "type": "object",
+  "properties": {
+    "candidateId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 100
+    },
+    "questionType": {
+      "type": "string",
+      "enum": [
+        "PHOTO_DIRECT",
+        "METADATA",
+        "RECALL_GUIDED"
+      ]
+    },
+    "relevanceScore": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 5
+    },
+    "premiseValid": {
+      "type": "boolean"
+    },
+    "supportedOptionIndices": {
+      "type": "array",
+      "items": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 3
+      },
+      "minItems": 0,
+      "maxItems": 4
+    },
+    "optionAssessments": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "index": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 3
+          },
+          "verdict": {
+            "type": "string",
+            "enum": [
+              "SUPPORTED",
+              "CONTRADICTED",
+              "UNKNOWN"
+            ]
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 1000
+          }
+        },
+        "required": [
+          "index",
+          "verdict",
+          "reason"
+        ],
+        "additionalProperties": false
+      },
+      "minItems": 4,
+      "maxItems": 4
+    },
+    "answerUnique": {
+      "type": "boolean"
+    },
+    "evidenceReferences": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "evidenceId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          },
+          "evidenceType": {
+            "type": "string",
+            "enum": [
+              "IMAGE",
+              "METADATA",
+              "USER_CONFIRMED"
+            ]
+          },
+          "scope": {
+            "type": "string",
+            "enum": [
+              "PREMISE",
+              "OPTION"
+            ]
+          },
+          "optionIndex": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 0,
+            "maximum": 3
+          },
+          "quote": {
+            "type": "string",
+            "minLength": 0,
+            "maxLength": 2000
+          },
+          "observation": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 1000
+          }
+        },
+        "required": [
+          "evidenceId",
+          "evidenceType",
+          "scope",
+          "optionIndex",
+          "quote",
+          "observation"
+        ],
+        "additionalProperties": false
+      },
+      "minItems": 0,
+      "maxItems": 32
+    },
+    "contradiction": {
+      "type": "boolean"
+    },
+    "unsupportedAssertion": {
+      "type": "boolean"
+    },
+    "reason": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 1000
+    }
+  },
+  "required": [
+    "candidateId",
+    "questionType",
+    "relevanceScore",
+    "premiseValid",
+    "supportedOptionIndices",
+    "optionAssessments",
+    "answerUnique",
+    "evidenceReferences",
+    "contradiction",
+    "unsupportedAssertion",
+    "reason"
+  ],
+  "additionalProperties": false
+}
