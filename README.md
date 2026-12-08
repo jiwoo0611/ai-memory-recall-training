@@ -1,6 +1,10 @@
 <div align="center">
   
-# AI-Based Memory Recall Training System
+# 건국대학교 컴퓨터공학부 졸업프로젝트1
+
+**팀원: 백수연 · 신동민 · 이준혁 · 정지우**
+
+## AI-Based Memory Recall Training System
 
 ### 사진 속 순간을, 나의 이야기로
 
