@@ -47,7 +47,9 @@
 
 ## 사용 흐름
 
-**로그인 → 사진·앨범 선택 → 질문 생성 → 회상 훈련 → 결과·이력 확인**
+**로그인 → 앨범 생성 → 앨범 안에 사진 업로드 → 질문 생성 → 회상 훈련 → 결과·이력 확인**
+
+7일 평가를 선택한 경우에만 훈련 전에 사진마다 경험 정보를 한 줄씩 입력합니다. 훈련 완료 168시간 후 사진·선택지 없이 자유롭게 회상한 내용을 제출하면 Gemini가 기준 정보와 비교해 채점합니다.
 
 사진과 촬영 정보에서 회상 단서를 찾고, 질문과 답변을 훈련 이력으로 남깁니다. 다시 풀기는 새 훈련을 만들어 이전 기록과 함께 확인할 수 있습니다.
 
@@ -58,6 +60,8 @@
 - Gemini를 이용한 사진 분석과 질문 생성
 - 회상 답변·객관식 답안 제출, 결과 저장과 재훈련
 - 마이페이지에서 훈련 이력과 결과 조회
+- 앨범명과 고정 순번으로 훈련 표시: 부산 1, 부산 2
+- 선택 참여하는 7일 지연 회상 평가, Gemini 자동 채점과 실패 시 재시도
 
 ## 기술 구성
 
@@ -81,7 +85,7 @@ AI는 사진별 분석, 앨범 근거 구성, 질문 후보 검증을 거쳐 현
 ## 저장소 구성
 
 ```text
-graduation_project/
+ai-memory-recall-training/
 ├── backend/      # 실제 서비스 API, 인증, AI 연동, DB 마이그레이션
 ├── frontend/     # React 화면과 브라우저 테스트
 ├── ai/           # AI 구현 위치, 프롬프트·평가 자료 안내
@@ -102,8 +106,8 @@ graduation_project/
 JDK 17, Node.js 20.9 이상, Git이 필요합니다. 최초 실행에는 Gradle/npm 의존성 다운로드가 필요합니다.
 
 ```powershell
-git clone https://github.com/jiwoo0611/graduation_project.git
-cd graduation_project
+git clone https://github.com/jiwoo0611/ai-memory-recall-training.git
+cd ai-memory-recall-training
 .\Start-Local.ps1
 ```
 
@@ -152,5 +156,14 @@ npm run build
 
 ## 7일 지연 회상 평가 추가
 
-퀴즈 시작 전 기준 사실 확인 → 훈련 완료 7일 후 자유 서술 → 담당자 채점 → 회상률 조회를 지원합니다. 마이페이지에서 사진을 열지 않고 평가에 바로 참여할 수 있습니다. 채점 권한 설정, API와 운영 한계는 [지연 회상 평가 문서](backend/docs/DELAYED_RECALL.md)를 참고하세요.
+평가 참여 선택 → 사진별 실제 경험 정보 확인 → 훈련 완료 168시간 후 자유 서술 → Gemini 자동 채점 → 회상률 조회를 지원합니다. 일반 퀴즈만 진행하면 사진별 정보 입력을 건너뜁니다. AI 채점 실패 시 제출 내용은 보존되며 채점을 다시 요청할 수 있습니다. 채점 기준, API와 운영 한계는 [지연 회상 평가 문서](backend/docs/DELAYED_RECALL.md)를 참고하세요.
 
+
+## 설계·평가·최종 점검
+
+- [시스템 구조와 처리 흐름](docs/architecture/README.md)
+- [핵심 데이터 관계 ERD](database/ERD.md)
+- [질문 품질 평가 방법과 결과 관리](docs/evaluation/README.md)
+- [최종 제출 점검 기록](docs/FINAL_CHECK.md)
+
+질문 품질 검증, 객관식 정답 채점, 7일 자유 회상 AI 채점은 서로 다른 처리입니다. AI 검토 결과는 실제 사람의 독립 평가와 구분합니다.

@@ -55,3 +55,15 @@
 - 추가 측정: 실제 AI 호출 시간, 유효 질문 반환 성공률, 사진 근거와 정답의 적절성
 
 개인 사진 원본과 API 키는 이 폴더에 커밋하지 않습니다.
+
+## 6. 서로 다른 세 가지 판정
+
+| 구분 | 입력·처리 | 결과 |
+| --- | --- | --- |
+| 질문 품질 검증 | 사진·촬영 정보·AI 단서와 생성 후보를 검증 | 사용할 질문 후보 선별 |
+| 객관식 정답 채점 | 저장된 정답과 사용자가 선택한 보기를 비교 | 정답·오답 수와 훈련 결과 |
+| 7일 자유 회상 채점 | 최초 사용자 확인 정보와 지연 자유 서술을 Gemini로 비교 | 정보별 회상 여부·인용 근거·회상률 |
+
+[GeminiRecallGradingClient](../backend/src/main/java/com/konkuk/memory/service/GeminiRecallGradingClient.java)가 항목별 판정을 만들고 [DelayedRecallGradingService](../backend/src/main/java/com/konkuk/memory/service/DelayedRecallGradingService.java)가 결과를 저장합니다. 오류 시 답변을 보존하고 재시도를 지원합니다. 상세 기준은 [7일 평가 문서](../backend/docs/DELAYED_RECALL.md)를 참고하세요.
+
+질문 품질 측정은 [평가 방법](../docs/evaluation/README.md)에 정리합니다. AI가 작성한 검토표는 사람의 독립 평가로 집계하지 않습니다.
