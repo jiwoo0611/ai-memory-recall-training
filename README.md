@@ -39,6 +39,10 @@
 
 ## 화면 미리보기
 
+[![기억산책 화면 소개 — 클릭하면 원본 영상 열기](assets/videos/walkthrough.gif)](https://github.com/jiwoo0611/ai-memory-recall-training/blob/main/assets/videos/walkthrough.mp4)
+
+움직이는 미리보기입니다. 클릭하면 MP4 원본 영상을 열 수 있습니다.
+
 2026-12-08 실제 배포 사이트에서 확인한 화면입니다. [48초 화면 소개 영상](assets/videos/walkthrough.mp4)은 아래 실제 캡처로 구성했으며 연속 조작 녹화가 아닙니다.
 
 | 앨범별 관리 | 평가 참여 선택 |
