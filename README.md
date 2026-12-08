@@ -18,32 +18,38 @@
 
 ---
 
+## 팀원별 역할
+
+| 이름 | 담당 역할 |
+| --- | --- |
+| 백수연 | 서버 구축 및 개발 |
+| 신동민 | 백엔드 · 로그인 · UI |
+| 이준혁 | 퀴즈 구성 |
+| 정지우 | 데이터베이스 구축 |
+
+기존 발표자료 「기억산책_중간발표_수정본」 3페이지의 역할 분담을 기준으로 작성했습니다.
+
 ## 서비스 체험
 
 [배포 사이트에서 시작하기 →](https://graduation-project-1-08z0.onrender.com/#/login)
 
-| 테스트 계정 | 입력값 |
-| --- | --- |
-| 이메일 | `test@1234.com` |
-| 비밀번호 | `12345678` |
+체험 계정 정보는 프로젝트 담당자에게 별도로 문의해주세요.
 
 > 첫 접속이나 로그인 시 서버 응답까지 시간이 걸릴 수 있습니다. ‘처리 중…’으로 표시되면 잠시 기다려 주세요.
 
 ## 화면 미리보기
 
-배포 사이트에서 테스트 계정으로 로그인한 뒤 직접 캡처한 화면입니다. (2026-10-25)
+2026-12-08 실제 배포 사이트에서 확인한 화면입니다. [48초 화면 소개 영상](assets/videos/walkthrough.mp4)은 아래 실제 캡처로 구성했으며 연속 조작 녹화가 아닙니다.
 
-<table>
-<tr><th width="50%">01 · 시작 화면</th><th width="50%">02 · 로그인</th></tr>
-<tr><td><img src="assets/screenshots/home.png" alt="기억산책 01 · 시작 화면" width="100%"></td><td><img src="assets/screenshots/login.png" alt="기억산책 02 · 로그인" width="100%"></td></tr>
-<tr><td align="center">서비스 소개와 시작 안내</td><td align="center">테스트 계정으로 서비스 체험</td></tr>
-<tr><th width="50%">03 · 사진 보관함</th><th width="50%">04 · 마이페이지</th></tr>
-<tr><td><img src="assets/screenshots/albums.png" alt="기억산책 03 · 사진 보관함" width="100%"></td><td><img src="assets/screenshots/mypage.png" alt="기억산책 04 · 마이페이지" width="100%"></td></tr>
-<tr><td align="center">사진을 앨범별로 관리</td><td align="center">회원 정보와 나의 훈련 여정</td></tr>
-<tr><th width="50%">05 · 성장 기록</th><th width="50%">06 · 퀴즈 결과</th></tr>
-<tr><td><img src="assets/screenshots/growth.png" alt="기억산책 05 · 성장 기록" width="100%"></td><td><img src="assets/screenshots/quiz-result.png" alt="기억산책 06 · 퀴즈 결과" width="100%"></td></tr>
-<tr><td align="center">경험치·레벨·정답률 변화</td><td align="center">점수·경험치와 저장된 결과</td></tr>
-</table>
+| 앨범별 관리 | 평가 참여 선택 |
+| --- | --- |
+| ![앨범 관리](assets/screenshots/final/albums.jpg) | ![참여 선택](assets/screenshots/final/training-choice.jpg) |
+
+| 사진 아래 경험 정보 입력 | AI 회상 평가 결과 |
+| --- | --- |
+| ![사진별 경험 입력](assets/screenshots/final/photo-facts.jpg) | ![AI 채점 결과](assets/screenshots/final/ai-result.jpg) |
+
+[앨범 안의 업로드 화면](assets/screenshots/final/album-upload.jpg) · [최종 검증 기록](docs/verification/2026-12-08.md)
 
 ## 사용 흐름
 
@@ -113,7 +119,7 @@ cd ai-memory-recall-training
 
 - 화면: http://localhost:5173/#/login
 - API: http://127.0.0.1:18080
-- 로컬 자동 생성 계정: `demo@example.com` / `DemoPass123!` (위 배포 사이트 테스트 계정과 별개)
+- 로컬 체험 계정은 서버의 로컬 데모 설정을 참고하세요.
 - 종료: `.\Stop-Local.ps1`
 - 소스 변경 없이 다시 실행: `.\Start-Local.ps1 -SkipBuild`
 
