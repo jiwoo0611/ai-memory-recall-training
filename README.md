@@ -177,3 +177,14 @@ npm run build
 - [최종 제출 점검 기록](docs/FINAL_CHECK.md)
 
 질문 품질 검증, 객관식 정답 채점, 7일 자유 회상 AI 채점은 서로 다른 처리이며, AI 검토 결과는 실제 사람의 독립 평가와 구분합니다.
+
+## Acknowledgement
+
+본 프로젝트는 건국대학교 컴퓨터공학부 졸업프로젝트 결과물입니다. (2026, 졸업프로젝트 1·2)
+
+- 팀원: 백수연, 신동민, 이준혁, 정지우
+
+This project is the outcome of Graduation Project I & II (2026),
+Department of Computer Science and Engineering, Konkuk University.
+
+- Team members: Suyeon Baek, Dongmin Shin, Junhyeok Lee, Jiwoo Jeong
