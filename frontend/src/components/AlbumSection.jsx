@@ -654,7 +654,7 @@ const handleUpdateAlbumTitle = async (event, album) => {
             아직 이 앨범에 등록된 사진이 없습니다. 위의 ‘+ 사진 추가’를 눌러주세요.
           </Empty>
         ) : (
-          <div className="photo-grid">
+          <div className="photo-grid album-photo-grid">
             {albumPhotos.map((photo, index) => {
               const isSelected =
                 selectedPhotoIds.includes(photo.id);

@@ -1450,3 +1450,13 @@ dd {
 
 /* Keep the optional evaluation choice separate from the quiz start action. */
 .delayed-enrollment > button { margin: 8px 12px 8px 0; }
+
+/* Album photos: enlarge the preview and hide metadata only in this view. */
+.album-photo-grid .photo-image-thumbnail {
+  height: auto;
+  aspect-ratio: 4 / 3;
+  object-fit: contain;
+}
+.album-photo-grid .photo-item dl {
+  display: none;
+}
