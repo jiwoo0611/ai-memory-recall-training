@@ -187,4 +187,4 @@ npm run build
 This project is the outcome of Graduation Project I & II (2026),
 Department of Computer Science and Engineering, Konkuk University.
 
-- Team members: Suyeon Baek, Dongmin Shin, Junhyeok Lee, Jiwoo Jeong
+- Team members: Suyeon Baek, Dongmin Shin, Junhyeok Lee, Jiwoo Jung
