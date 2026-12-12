@@ -41,7 +41,7 @@ public class DelayedRecallService {
     public DelayedRecallService(JdbcTemplate db, TrainingSessionRepository sessions, PhotoRepository photos) {
         this(db, sessions, photos, Clock.systemUTC());
     }
-    // Exact seven-day boundary remains testable without a production bypass.
+    // The immediate recall availability boundary is testable using an injected clock.
     DelayedRecallService(JdbcTemplate db, TrainingSessionRepository sessions, PhotoRepository photos, Clock clock) {
         this.db=db; this.sessions=sessions; this.photos=photos; this.clock=clock;
     }
@@ -63,7 +63,7 @@ public class DelayedRecallService {
     private static ApiException missing() { return new ApiException(HttpStatus.NOT_FOUND,"DELAYED_RECALL_NOT_FOUND","회상 평가를 찾을 수 없습니다."); }
     private static ApiException conflict(String message) { return new ApiException(HttpStatus.CONFLICT,"DELAYED_RECALL_CONFLICT",message); }
     private static ApiException invalid(String message) { return new ApiException(HttpStatus.BAD_REQUEST,"INVALID_DELAYED_RECALL",message); }
-    private Instant due(Row r) { return r.completed==null?null:r.completed.plus(Duration.ofDays(7)); }
+    private Instant due(Row r) { return r.completed; }
     private String status(Row r) {
         if(r.graded!=null) return "GRADED";
         if(r.submitted!=null) return "SUBMITTED";
@@ -140,7 +140,8 @@ public class DelayedRecallService {
         return view(row,false);
     }
     private void available(Row r) {
-        if(r.completed==null||clock.instant().isBefore(due(r))) throw conflict("훈련 완료부터 7일 후에 평가를 시작할 수 있습니다.");
+        if(r.completed==null||clock.instant().isBefore(due(r)))
+            throw conflict("훈련 완료 후 평가를 시작할 수 있습니다.");
     }
     public View start(long userId,long id) {
         Row r=owned(userId,id,true); available(r);

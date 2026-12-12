@@ -105,11 +105,12 @@ class DelayedRecallIntegrationTest {
         assertThat(service.listForAlbum(userId,otherAlbum.getId())).isEmpty();
         assertThat(service.listForAlbum(otherId,albumId)).isEmpty();
     }
-    @Test void exactSevenDayBoundaryAndNoReferenceLeak() throws Exception {
-        complete(now.minus(Duration.ofDays(7)).plusNanos(1000));
-        assertThat(deterministic.get(userId,id).status()).isEqualTo("NOT_DUE");
+    @Test void immediateRecallBoundaryAndNoReferenceLeak() throws Exception {
+        assertThat(deterministic.get(userId,id).status()).isEqualTo("WAITING_TRAINING");
         assertThatThrownBy(()->deterministic.start(userId,id)).isInstanceOf(com.konkuk.memory.exception.ApiException.class);
-        complete(now.minus(Duration.ofDays(7)));
+
+        complete(now);
+        assertThat(deterministic.get(userId,id).status()).isEqualTo("AVAILABLE");
         assertThat(deterministic.start(userId,id).status()).isEqualTo("IN_PROGRESS");
         assertThat(deterministic.get(userId,id).facts()).isEmpty();
         String result=mvc.perform(get(path()).header("Authorization","Bearer "+token)).andExpect(status().isOk()).andReturn().getResponse().getContentAsString(java.nio.charset.StandardCharsets.UTF_8);
@@ -128,7 +129,6 @@ class DelayedRecallIntegrationTest {
         assertThat(db.queryForObject("SELECT COUNT(*) FROM results WHERE training_session_id=?",Integer.class,sessionId)).isZero();
     }
     @Test void serverRejectsEarlyAndForeignRequests() throws Exception {
-        complete(Instant.now());
         for(String suffix:List.of("/start","/submit")) mvc.perform(post(path()+suffix).header("Authorization","Bearer "+token)
             .contentType(MediaType.APPLICATION_JSON).content(body(Map.of("version",0,"text","기억","cannotRecall",false)))).andExpect(status().isConflict());
         mvc.perform(get(path()).header("Authorization","Bearer "+otherToken)).andExpect(status().isNotFound());
@@ -166,7 +166,7 @@ class DelayedRecallIntegrationTest {
         assertThat(db.queryForObject("SELECT content FROM delayed_recall_facts WHERE delayed_recall_id=? AND fact_order=2",String.class,id)).isEqualTo("친구와 케이크를 먹었다");
     }
     @Test void cannotRecallCanBeSubmittedAndSessionDeletionCascades(){
-        complete(now.minus(Duration.ofDays(7)));deterministic.start(userId,id);
+        complete(now);deterministic.start(userId,id);
         assertThatThrownBy(()->deterministic.save(userId,id,new DelayedRecallService.Response(0L,"",false),true)).isInstanceOf(com.konkuk.memory.exception.ApiException.class);
         assertThat(deterministic.save(userId,id,new DelayedRecallService.Response(0L,"",true),true).status()).isEqualTo("SUBMITTED");
         db.update("DELETE FROM training_sessions WHERE id=?",sessionId);
@@ -175,7 +175,7 @@ class DelayedRecallIntegrationTest {
 
     // AI 채점 테스트용 평가 제출
     private void submitForGrading(String text, boolean cannotRecall) {
-        complete(now.minus(Duration.ofDays(7)));
+        complete(now);
         deterministic.start(userId, id);
 
         deterministic.save(
